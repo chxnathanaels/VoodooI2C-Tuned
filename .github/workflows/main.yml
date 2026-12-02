@@ -37,6 +37,21 @@ jobs:
       run: |
         src=$(/usr/bin/curl -Lfs https://raw.githubusercontent.com/acidanthera/VoodooInput/master/VoodooInput/Scripts/bootstrap.sh) && eval "$src" && mv VoodooInput Dependencies
 
+    # VoodooI2C-Tuned: build the tuned VoodooInput from Dependencies/VoodooInput-Tuned
+    # and swap its binary into the bootstrapped SDK (headers from the SDK are kept).
+    - name: Build tuned VoodooInput
+      run: |
+        cd Dependencies/VoodooInput-Tuned
+        ln -s "$GITHUB_WORKSPACE/MacKernelSDK" MacKernelSDK
+        for c in Debug Release; do
+          xcodebuild -project VoodooInput.xcodeproj -configuration $c ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO SYMROOT="$PWD/build" -jobs 1 | tail -5
+          dst="$GITHUB_WORKSPACE/Dependencies/VoodooInput/$c/VoodooInput.kext/Contents"
+          cp -f "build/$c/VoodooInput.kext/Contents/MacOS/VoodooInput" "$dst/MacOS/VoodooInput"
+          cp -f "build/$c/VoodooInput.kext/Contents/Info.plist" "$dst/Info.plist"
+          rm -rf "$dst/_CodeSignature"
+          strings -a "$dst/MacOS/VoodooInput" | grep -q vi_smooth
+        done
+
     - name: Fetch tags
       run: git fetch --tags --recurse-submodules=no
 
@@ -53,17 +68,14 @@ jobs:
     - name: Generate Release Description
       if: github.event_name == 'release'
       run: |
-        LAST_TAG=$(git describe --abbrev=0 --tags `git rev-list --tags --skip=1 --max-count=1`)
-        LAST_TEN_COMMITS=$(git log --oneline --pretty=format:"%h - %s (%an)" ${LAST_TAG}..@ -n 10)
-        NEW_LINES=$'\n\n\n'
-        NUM_COMMITS="$(git rev-list ${LAST_TAG}..@ --count)"
-        echo "Since the last release there have been ${NUM_COMMITS} commit(s). The descriptions for the first (at most) 10 of these are as follows${NEW_LINES}${LAST_TEN_COMMITS}" >> ./changelog.md
+        echo "VoodooI2C built from source with the tuned VoodooInput (smoothing 4, palm rejection off). See README." > ./changelog.md
 
     - uses: softprops/action-gh-release@v2
       if: github.event_name == 'release'
       with:
         files: build/Build/Products/*/*.zip
         body_path: ./changelog.md
+        append_body: true
 
     - uses: actions/upload-artifact@v4
       with:

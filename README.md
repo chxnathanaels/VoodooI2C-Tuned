@@ -6,10 +6,8 @@ VoodooI2C itself is unchanged. The only difference is the bundled `VoodooI2C.kex
 
 ## Download
 
-Get the zip from [Releases](../../releases):
-
-- **`VoodooI2C-2.9.1-T14G4.zip`**: the official VoodooI2C 2.9.1 binaries with only the tuned VoodooInput swapped in. Contains `VoodooI2C.kext` and `VoodooI2CHID.kext`. This is the tested build.
-- **`VoodooI2C-*-RELEASE.zip` / `DEBUG.zip`**: built by CI from this fork's source (upstream master plus the tuned VoodooInput), with all satellites.
+- **[`Release/VoodooI2C-2.9.1-T14G4.zip`](Release/VoodooI2C-2.9.1-T14G4.zip)**: the official VoodooI2C 2.9.1 binaries with only the tuned VoodooInput swapped in. Contains `VoodooI2C.kext` and `VoodooI2CHID.kext`. This is the tested build.
+- **`VoodooI2C-*-RELEASE.zip` / `DEBUG.zip`** (Actions artifacts / [Releases](../../releases)): built by CI from this fork's source (upstream master plus the tuned VoodooInput), with all satellites.
 
 To install, replace `VoodooI2C.kext` and `VoodooI2CHID.kext` in `EFI/OC/Kexts`. The config.plist entries are the same as for stock VoodooI2C.
 

@@ -1,3 +1,41 @@
+# VoodooI2C-Tuned
+
+A fork of [VoodooI2C](https://github.com/VoodooI2C/VoodooI2C) with a tuned VoodooInput, built for the ThinkPad T14 Gen 4 touchpad on macOS Sequoia. It should also help any I2C-HID precision touchpad where slow or tiny finger movements feel sticky or the cursor lags behind the finger.
+
+VoodooI2C itself is unchanged. The only difference is the bundled `VoodooI2C.kext/Contents/PlugIns/VoodooInput.kext`, which is built from [`Dependencies/VoodooInput-Tuned`](Dependencies/VoodooInput-Tuned) (VoodooInput 1.1.7 plus the patch in that folder) instead of the stock acidanthera release.
+
+## Download
+
+Get the zip from [Releases](../../releases):
+
+- **`VoodooI2C-2.9.1-T14G4.zip`**: the official VoodooI2C 2.9.1 binaries with only the tuned VoodooInput swapped in. Contains `VoodooI2C.kext` and `VoodooI2CHID.kext`. This is the tested build.
+- **`VoodooI2C-*-RELEASE.zip` / `DEBUG.zip`**: built by CI from this fork's source (upstream master plus the tuned VoodooInput), with all satellites.
+
+To install, replace `VoodooI2C.kext` and `VoodooI2CHID.kext` in `EFI/OC/Kexts`. The config.plist entries are the same as for stock VoodooI2C.
+
+## What the tuned VoodooInput changes
+
+VoodooInput emulates a Magic Trackpad 2, which has a much finer grid than a small laptop pad. On the T14 Gen 4, one physical step equals about 6 MT2 units. Slow movement therefore reached macOS as "0, 0, jump" steps. Sequoia suppresses those, so micro-slides felt sticky and the cursor fell behind the finger.
+
+- **Per-finger smoothing (default 4).** Each finger runs through a light filter, `f += (raw - f) * k / 16`, which turns stepped input into continuous motion.
+  - Large jumps (more than 400 units) snap straight through instead of being filtered.
+  - The filter resets when a finger lifts or a finger ID changes, so windows don't jump during two-finger drags.
+- **Palm rejection off.** Contacts the pad flags as palm are reported as normal fingers. On a small pad, palm flags are mostly false positives that eat real touches.
+
+## Runtime tuning
+
+| Setting | Boot-arg | Live sysctl |
+|---|---|---|
+| Smoothing (1–16; 16 = off; lower = smoother) | `vismooth=4` | `sudo sysctl debug.vi_smooth=4` |
+| Re-enable palm rejection | `-vipalm` | `sudo sysctl debug.vi_palm=1` |
+| Contact size/pressure values | `vicontact=20,20,10,5` | `debug.vi_contact` |
+
+Credit for VoodooI2C goes to the VoodooI2C team and for VoodooInput to acidanthera; the tuning is by [@chxnathanaels](https://github.com/chxnathanaels). Licensed GPL-2.0, same as upstream.
+
+---
+
+*Original VoodooI2C README follows.*
+
 [![release](https://img.shields.io/github/release/alexandred/VoodooI2C.svg)](https://github.com/VoodooI2C/VoodooI2C/releases)
 [![circleci](https://circleci.com/gh/VoodooI2C/VoodooI2C.svg?style=shield&circle-token=:circle-token)](https://github.com/VoodooI2C/VoodooI2C/releases)
 [![Gitter chat](https://img.shields.io/gitter/room/nwjs/nw.js.svg?colorB=ed1965)](https://gitter.im/alexandred/VoodooI2C)

@@ -247,6 +247,9 @@ class EXPORT VoodooI2CControllerDriver : public IOService {
 
     void requestTransferI2C();
 
+    /* VoodooI2C-Tuned: DW_IC_RX_TL value for the current transfer (0 = stock, interrupt per byte) */
+    UInt32 rxThresholdForTransfer();
+
     /* Sets the power state of the bus
      * @whichState The power state the bus is expected to enter represented by either
      *  *kIOPMPowerOn* or *kIOPMPowerOff*

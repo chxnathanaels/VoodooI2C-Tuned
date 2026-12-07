@@ -519,6 +519,32 @@ void VoodooI2CControllerDriver::releaseResources() {
     }
 }
 
+UInt32 VoodooI2CControllerDriver::rxThresholdForTransfer() {
+    static int disabled = -1;
+    if (disabled < 0) {
+        int dummy = 0;
+        disabled = PE_parse_boot_argn("-vi2cnorxtl", &dummy, sizeof(dummy)) ? 1 : 0;
+    }
+    if (disabled)
+        return 0;
+
+    VoodooI2CControllerBusMessage *messages = bus_device.messages;
+    UInt32 reads = 0, commands = 0;
+
+    for (int i = 0; i < bus_device.message_number; i++) {
+        if (messages[i].flags & I2C_M_RECV_LEN)
+            return 0;
+        if (messages[i].flags & I2C_M_RD)
+            reads += messages[i].length;
+        commands += messages[i].length;
+    }
+
+    if (reads < 2 || reads > bus_device.receive_fifo_depth / 2 || commands > bus_device.transaction_fifo_depth)
+        return 0;
+
+    return reads - 1;
+}
+
 void VoodooI2CControllerDriver::requestTransferI2C() {
     VoodooI2CControllerBusMessage *messages = bus_device.messages;
     UInt32 i2c_configuration, i2c_target = 0, orig;
@@ -548,6 +574,20 @@ void VoodooI2CControllerDriver::requestTransferI2C() {
 
     if (i2c_configuration != orig)
         writeRegister(i2c_configuration, DW_IC_CON);
+
+    /*
+     * VoodooI2C-Tuned: RX FIFO threshold per transfer.
+     * With DW_IC_RX_TL = 0 the controller raises RX_FULL as soon as one byte
+     * is in the RX FIFO, so a touchpad report costs roughly one interrupt per
+     * byte. When every read command of this transfer is queued in the first
+     * pass of transferMessageToBus() (reads <= rx depth / 2, all commands fit
+     * the TX FIFO), the whole reply fits the RX FIFO and the threshold can be
+     * set to "all bytes received": one RX_FULL interrupt per transfer.
+     * Anything else (long reads, SMBus block reads) keeps the stock 0.
+     * Written here while the adapter is disabled. Boot-arg -vi2cnorxtl
+     * restores the stock behaviour.
+     */
+    writeRegister(rxThresholdForTransfer(), DW_IC_RX_TL);
 
     /*
      * Set the slave (target) address and enable 10-bit addressing mode

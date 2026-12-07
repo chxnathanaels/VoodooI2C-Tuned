@@ -16,6 +16,8 @@ jobs:
   build:
     name: Kext Build
     runs-on: macos-latest
+    permissions:
+      contents: write
     env:
       JOB_TYPE: BUILD
     steps:
@@ -81,6 +83,18 @@ jobs:
       with:
         name: VoodooI2C-${{ steps.vars.outputs.sha_short }}
         path: build/Build/Products/*/*.zip
+
+    # VoodooI2C-Tuned: on manual runs, commit the Release zip back to the branch
+    - name: Commit Release zip to branch
+      if: github.event_name == 'workflow_dispatch'
+      run: |
+        mkdir -p Release
+        cp -f build/Build/Products/Release/*.zip "Release/VoodooI2C-${{ github.ref_name }}.zip"
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git add Release/
+        git commit -m "CI: Release build of ${{ steps.vars.outputs.sha_short }}" || exit 0
+        git push origin HEAD:${{ github.ref_name }}
 
   docs:
     name: Docs

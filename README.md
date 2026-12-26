@@ -1,6 +1,6 @@
 # VoodooI2C-Tuned
 
-A fork of [VoodooI2C](https://github.com/VoodooI2C/VoodooI2C) with a tuned VoodooInput, built for the ThinkPad T14 Gen 4 touchpad on macOS Sequoia. It should also help any I2C-HID precision touchpad where slow or tiny finger movements feel sticky or the cursor lags behind the finger.
+A fork of [VoodooI2C](https://github.com/VoodooI2C/VoodooI2C) with a tuned VoodooInput, built for the ThinkPad T14 Gen 4 touchpad on macOS Sequoia, Tahoe, and Big Sur It should also help any I2C-HID precision touchpad where slow or tiny finger movements feel sticky or the cursor lags behind the finger.
 
 VoodooI2C itself is unchanged. The only difference is the bundled `VoodooI2C.kext/Contents/PlugIns/VoodooInput.kext`, which is built from [`Dependencies/VoodooInput-Tuned`](Dependencies/VoodooInput-Tuned) (VoodooInput 1.1.7 plus the patch in that folder) instead of the stock acidanthera release.
 
